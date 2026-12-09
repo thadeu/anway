@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-09
+
 ### Added
 
 - Async push, in the client contract: `push_async` hands the job to a pusher in the client and returns at once; the pusher sends `PUSHB` batches (100 jobs, or what it has after 5 ms), with back pressure (`max_pending`), retries, `on_error`, `flush` and `close`. See [clients.md](docs/dev/clients.md#async-push), [async-push.md](docs/dev/async-push.md) and scenarios A01 to A06.
