@@ -341,6 +341,8 @@ func (s *Server) dispatch(ctx context.Context, current *session, line []byte) bo
 }
 
 func (s *Server) push(conn net.Conn, args []byte) error {
+	started := time.Now()
+
 	var pushed job.Job
 
 	if err := json.Unmarshal(args, &pushed); err != nil {
@@ -351,6 +353,8 @@ func (s *Server) push(conn net.Conn, args []byte) error {
 		return err
 	}
 
+	s.manager.RecordPush(time.Since(started), len(args), 1, false)
+
 	return protocol.WriteSimple(conn, "OK")
 }
 
@@ -358,6 +362,8 @@ func (s *Server) push(conn net.Conn, args []byte) error {
 // object with the reason for each job that is not in, by jid, and {} when all
 // jobs are in.
 func (s *Server) pushBulk(conn net.Conn, args []byte) error {
+	started := time.Now()
+
 	var jobs []*job.Job
 
 	if err := json.Unmarshal(args, &jobs); err != nil {
@@ -368,6 +374,8 @@ func (s *Server) pushBulk(conn net.Conn, args []byte) error {
 	if err != nil {
 		return err
 	}
+
+	s.manager.RecordPush(time.Since(started), len(args), len(jobs), true)
 
 	encoded, err := json.Marshal(failures)
 	if err != nil {

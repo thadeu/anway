@@ -2,13 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- Async push, in the client contract: `push_async` hands the job to a pusher in the client and returns at once; the pusher sends `PUSHB` batches (100 jobs, or what it has after 5 ms), with back pressure (`max_pending`), retries, `on_error`, `flush` and `close`. See [clients.md](docs/dev/clients.md#async-push), [async-push.md](docs/dev/async-push.md) and scenarios A01 to A06.
+- `GET /api/v1/overview` has `pushes`: the push latency of the last minute (p50, p99, max), the count of `PUSH` and `PUSHB`, and the job sizes.
+- `test/load`: a web app that pushes one 100 KB job per request at 50 per second, with workers running, sync and async. On a laptop a request waits about 14 ms with `PUSH` and 30 µs with an async push; a burst of 1000 jobs goes in 10 `PUSHB`.
+
 ## [0.8.1] - 2026-12-09
 
 ## [0.8.0] - 2026-12-09
 
 ### Breaking
 
-The server env vars have the `ANWAY_` prefix. 0.8.0 still reads the old names, with one warning at start for each. 0.9.0 removes them. See [configuration.md](docs/dev/configuration.md#old-names).
+The server env vars have the `ANWAY_` prefix. 0.8.0 still reads the old names, with one warning at start for each. 0.9.1 removes them. See [configuration.md](docs/dev/configuration.md#old-names).
 
 | Old | New |
 |---|---|

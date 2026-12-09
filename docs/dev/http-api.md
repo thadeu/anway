@@ -15,7 +15,7 @@ Do not give the token to a browser. A proxy, such as the web UI image or the Rai
 | Method | Path | Result |
 |---|---|---|
 | GET | `/healthz` | `{"status":"ok"}` |
-| GET | `/api/v1/overview` | Server, job states, totals, threads (`busy`, `total`, and `max`: the autoscale max of each worker, or its count when autoscale is off), live rate per second, workers, queues, paused queues |
+| GET | `/api/v1/overview` | Server, job states, totals, threads (`busy`, `total`, and `max`: the autoscale max of each worker, or its count when autoscale is off), live rate per second, workers, queues, paused queues, and `pushes`: the PUSH and PUSHB of the last minute (since 0.9.1, see below) |
 | GET | `/api/v1/metrics?range=` or `?from=&until=` | Done and failed jobs, and the peak of worker threads. See Metrics. |
 | GET | `/api/v1/queues` | Size, paused, oldest job age, jobs per minute, time to clear |
 | POST | `/api/v1/queues/{name}/pause` | Pause |
@@ -133,6 +133,17 @@ The reply is the worker. The worker gets the change at its next beat, up to 15 s
 Each point has `time`, `done`, `failed`, and `threads`. `done` and `failed` add up over the step. `threads` is the peak of the total threads of the connected workers in the step: the server reads it each second and keeps the highest value of each minute. A chart can then show when autoscale raised the threads. The `60s` range has no thread peak, and minutes saved before this field existed read as 0.
 
 The last point is the current minute or second, and it grows while the period runs. `overview.rate` is the average per second of the last 5 complete seconds.
+
+`overview.pushes` (since 0.9.1) is the push latency of the last minute, from the read of a `PUSH` or `PUSHB` to its synced write:
+
+```json
+{"commands": 3000, "jobs": 3000, "bulk": 12, "p50_ms": 12.2, "p99_ms": 25.4, "max_ms": 40.1, "avg_bytes": 102400, "max_bytes": 150211, "window_seconds": 60}
+```
+
+- `commands` counts `PUSH` and `PUSHB`, and `bulk` the `PUSHB` among them. `jobs` counts the jobs of both.
+- `avg_bytes` and `max_bytes` are the sizes of the command payloads. A big job costs time on each push: see [async-push.md](async-push.md#keep-the-job-small).
+- The server keeps the last 2048 commands, so at more than about 34 commands per second the values cover less than a minute.
+- A server before 0.9.1 has no `pushes`.
 
 The server saves each changed minute once a minute and at shutdown, and loads the last 24 hours at boot. After SIGKILL, only the current minute is lost. Seconds are not saved. `METRICS_RETENTION` sets how long saved minutes stay, from 1 hour to 60 days.
 

@@ -70,6 +70,7 @@ type WorkerInfo struct {
 type Manager struct {
 	store   storage.Store
 	metrics *metrics
+	pushes  pushes
 
 	mu        sync.Mutex
 	arrival   chan struct{}

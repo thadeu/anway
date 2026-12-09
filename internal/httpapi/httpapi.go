@@ -154,6 +154,7 @@ func (a *API) overview(w http.ResponseWriter, _ *http.Request) {
 		"workers": len(workers),
 		"queues":  len(stats.Queues),
 		"paused":  nonNil(stats.Paused),
+		"pushes":  a.manager.PushStats(),
 	})
 }
 

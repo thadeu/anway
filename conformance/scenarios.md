@@ -21,6 +21,12 @@ Each client must pass these scenarios against a real server. A client maps each 
 | C15 | A client reconnects after the server restarts. |
 | C16 | A call on a closed client returns the closed error kind. |
 | C17 | A bulk push of three jobs, one with a jid that exists, puts in the two others, and returns the reason for the refused jid. A bulk push where all jobs go in returns no failures. |
+| A01 | `push_async` of one job returns its jid before the server has it, and the job reaches the queue within `linger` plus one round trip. |
+| A02 | 250 `push_async` calls with `batch` 100 reach the server in 3 `PUSHB` commands, in the order of the calls. |
+| A03 | With `max_pending` 2 and the server paused (no answer), the third `push_async` waits for its own `PUSH`: it does not drop the job and does not return before the server answers. A scripted server holds the answer. |
+| A04 | A `PUSHB` that fails with a connection error is sent again, and the jobs reach the server once. After the last retry, `on_error` gets the jobs and the reason. |
+| A05 | A job that the `PUSHB` answer refuses (a jid that exists) goes to `on_error` with the reason, and the other jobs of the batch are in. |
+| A06 | `close` sends the waiting jobs before it returns. A `push_async` after `close` returns the closed error kind. |
 | W01 | A worker runs a registered job and acks it. |
 | W02 | A handler error fails the job. |
 | W03 | A handler panic or exception fails the job, and the worker continues. |

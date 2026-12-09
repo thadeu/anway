@@ -106,6 +106,33 @@ Names follow the style of each language: `reserve_for` in Ruby, `reserveFor` in 
 - A worker with no entries sends no `SCHEDULE`, so it does not remove the entries that another process sent for its tag. To remove the last entry of a tag, call `unschedule(tag)`.
 - It passes scenarios S01 to S03.
 
+## Async push
+
+A request that pushes a job waits for the `OK` of the server, which comes after a synced write. In an app that answers many requests per second and pushes one job in each, that wait is part of every answer. An async push takes the job, returns at once, and a background pusher sends the jobs with `PUSHB`. See [async-push.md](async-push.md).
+
+Every client implements it with these names and defaults:
+
+| Name | Default | Meaning |
+|---|---|---|
+| `push_async(job)` (`pushAsync`, `PushAsync`) | | Puts the job in the pusher and returns its jid. It does not wait for the server. |
+| `batch` | 100 | The pusher sends a `PUSHB` when it has this many jobs. At most 1000, the `PUSHB` limit. |
+| `linger` | 5 ms | The pusher also sends the jobs it has after this time, so a lone job does not wait for a full batch. |
+| `max_pending` | 10000 | When this many jobs wait, `push_async` does a normal `PUSH` and waits for it (back pressure). No job is dropped and memory does not grow. |
+| `retries` | 3 | A `PUSHB` that fails (connection error, timeout) is sent again after 100 ms, 200 ms and 400 ms. |
+| `on_error` | log | Called with the jobs and the reason when the retries end, and for each job that the `PUSHB` answer refuses (a duplicate jid, a unique lock). The default writes the job JSON to the log, so a human can push it again. |
+| `flush(timeout)` | | Sends the waiting jobs now and returns when the server has them, or when the timeout ends. |
+| `close(timeout)` | 5 s | Flushes, then stops the pusher. A process exit calls it. |
+
+Rules:
+
+- One pusher per client, started at the first `push_async`. A forked process starts its own and never sends the jobs of the parent.
+- The pusher uses its own connection from the pool, so a slow `PUSHB` does not hold a connection that a request needs.
+- The jobs of one `PUSHB` keep the order of their `push_async` calls.
+- `push_async` checks the job (type, queue, args are JSON) before it returns, as `push` does, so a bad job raises in the caller.
+- A client in a test mode that runs jobs at once (Ruby `Anway::Testing`) treats `push_async` as `push`.
+- An async push answers before the server has the job. A process that dies before the flush (`kill -9`, out of memory) loses the jobs in its pusher. Use it for jobs that an app can lose in a crash, such as events and notifications. Use `push` for money and other state that must not be lost.
+- It passes scenarios A01 to A06.
+
 ## Worker threads
 
 - A worker sends its thread count in HELLO and in each `BEAT` as `concurrency`, and its queues and tag in HELLO. See [worker-threads.md](worker-threads.md#client-requirements).
