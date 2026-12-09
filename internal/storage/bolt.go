@@ -680,6 +680,47 @@ func (b *Bolt) RemoveQueues(names []string) error {
 	})
 }
 
+// RemoveQueue deletes one queue and its waiting jobs in one batch.
+func (b *Bolt) RemoveQueue(name string) (int, bool, error) {
+	deleted, found := 0, false
+
+	err := b.db.Update(func(tx *bolt.Tx) error {
+		queue := tx.Bucket(bucketQueues).Bucket([]byte(name))
+
+		if queue == nil {
+			return nil
+		}
+
+		found = true
+
+		err := queue.ForEach(func(_, jid []byte) error {
+			deleted++
+
+			return tx.Bucket(bucketJobs).Delete(jid)
+		})
+
+		if err != nil {
+			return err
+		}
+
+		if err := tx.Bucket(bucketQueues).DeleteBucket([]byte(name)); err != nil {
+			return err
+		}
+
+		if err := tx.Bucket(bucketCounters).Delete([]byte(queuePrefix + name)); err != nil {
+			return err
+		}
+
+		return tx.Bucket(bucketPaused).Delete([]byte(name))
+	})
+
+	if err != nil {
+		return 0, false, err
+	}
+
+	return deleted, found, nil
+}
+
 // expandQueues replaces "*" with all known queue names.
 func (b *Bolt) expandQueues(tx *bolt.Tx, names []string) []string {
 	if !slices.Contains(names, "*") {

@@ -243,6 +243,93 @@ func TestQueuesPauseResumeClear(t *testing.T) {
 	}
 }
 
+func TestRemoveQueue(t *testing.T) {
+	f := start(t)
+
+	f.push("a", "x", "old", time.Time{})
+	f.push("b", "x", "old", time.Time{})
+	f.push("c", "x", "kept", time.Time{})
+	f.push("d", "x", "old", time.Now().Add(time.Hour))
+
+	var removed struct {
+		Removed string `json:"removed"`
+		Deleted int    `json:"deleted"`
+	}
+
+	if status := f.call("DELETE", "/api/v1/queues/old", nil, &removed); status != http.StatusOK {
+		t.Fatalf("unexpected status: %d", status)
+	}
+
+	if removed.Removed != "old" || removed.Deleted != 2 {
+		t.Fatalf("unexpected answer: %+v", removed)
+	}
+
+	var queues struct {
+		Queues []struct {
+			Name string `json:"name"`
+		} `json:"queues"`
+	}
+
+	f.call("GET", "/api/v1/queues", nil, &queues)
+
+	if len(queues.Queues) != 1 || queues.Queues[0].Name != "kept" {
+		t.Fatalf("only the old queue must go: %+v", queues)
+	}
+
+	if _, found, _ := f.manager.Job("d"); !found {
+		t.Fatal("a scheduled job of the queue must stay")
+	}
+
+	if status := f.call("DELETE", "/api/v1/queues/old", nil, nil); status != http.StatusNotFound {
+		t.Fatalf("unexpected status for an unknown queue: %d", status)
+	}
+
+	if status := f.call("DELETE", "/api/v1/queues/bad%20name", nil, nil); status != http.StatusBadRequest {
+		t.Fatalf("unexpected status for a bad name: %d", status)
+	}
+}
+
+func TestRemoveEmptyQueue(t *testing.T) {
+	f := start(t)
+
+	f.push("a", "x", "empty", time.Time{})
+
+	if _, err := f.manager.ClearQueue("empty"); err != nil {
+		t.Fatal(err)
+	}
+
+	var removed struct {
+		Deleted int `json:"deleted"`
+	}
+
+	if status := f.call("DELETE", "/api/v1/queues/empty", nil, &removed); status != http.StatusOK || removed.Deleted != 0 {
+		t.Fatalf("unexpected answer: %d %+v", status, removed)
+	}
+}
+
+func TestRemoveQueueThatAWorkerReads(t *testing.T) {
+	f := start(t)
+
+	f.push("a", "x", "mail", time.Time{})
+	f.manager.Register(manager.WorkerInfo{WID: "w1", Hostname: "mta-1", Concurrency: 5, Queues: []string{"mail"}})
+
+	var conflict struct {
+		Workers []string `json:"workers"`
+	}
+
+	if status := f.call("DELETE", "/api/v1/queues/mail", nil, &conflict); status != http.StatusConflict {
+		t.Fatalf("unexpected status: %d", status)
+	}
+
+	if len(conflict.Workers) != 1 || conflict.Workers[0] != "w1" {
+		t.Fatalf("the answer must name the worker: %+v", conflict)
+	}
+
+	if status := f.call("DELETE", "/api/v1/queues/mail?force=true", nil, nil); status != http.StatusOK {
+		t.Fatalf("force must remove the queue: %d", status)
+	}
+}
+
 func TestJobsPagesWithCursor(t *testing.T) {
 	f := start(t)
 	at := time.Now().Add(time.Hour)

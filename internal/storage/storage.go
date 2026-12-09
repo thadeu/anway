@@ -123,6 +123,10 @@ type Store interface {
 	PauseQueues(names []string) error
 	ResumeQueues(names []string) error
 	RemoveQueues(names []string) error
+
+	// RemoveQueue deletes one queue and its waiting jobs in one batch. It
+	// returns the count of deleted jobs, and false when the queue does not exist.
+	RemoveQueue(name string) (int, bool, error)
 	SetThrottles(throttles map[string]Throttle)
 	Snapshot(path string) error
 	Stats() (Stats, error)

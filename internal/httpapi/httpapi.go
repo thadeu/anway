@@ -62,6 +62,7 @@ func (a *API) routes() http.Handler {
 	mux.HandleFunc("POST /api/v1/queues/{name}/pause", a.pause)
 	mux.HandleFunc("POST /api/v1/queues/{name}/resume", a.resume)
 	mux.HandleFunc("DELETE /api/v1/queues/{name}/jobs", a.clear)
+	mux.HandleFunc("DELETE /api/v1/queues/{name}", a.removeQueue)
 	mux.HandleFunc("GET /api/v1/jobs", a.jobs)
 	mux.HandleFunc("GET /api/v1/jobs/groups", a.groups)
 	mux.HandleFunc("GET /api/v1/jobs/{jid}", a.job)
@@ -286,6 +287,46 @@ func (a *API) clear(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, map[string]int{"deleted": deleted})
+}
+
+// removeQueue deletes a queue and its waiting jobs. A connected worker that
+// reads the queue would make it again on its next fetch, so the answer is
+// 409 then, unless force=true.
+func (a *API) removeQueue(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+
+	if !job.ValidQueue(name) {
+		writeError(w, http.StatusBadRequest, "invalid queue name")
+
+		return
+	}
+
+	readers := a.manager.QueueReaders(name)
+
+	if len(readers) > 0 && r.URL.Query().Get("force") != "true" {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":   "a worker reads this queue: stop it or change its queues first",
+			"workers": readers,
+		})
+
+		return
+	}
+
+	deleted, found, err := a.manager.RemoveQueue(name)
+
+	if err != nil {
+		a.fail(w, err)
+
+		return
+	}
+
+	if !found {
+		writeError(w, http.StatusNotFound, "no such queue")
+
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"removed": name, "deleted": deleted})
 }
 
 type jobView struct {

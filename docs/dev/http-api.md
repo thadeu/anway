@@ -21,6 +21,7 @@ Do not give the token to a browser. A proxy, such as the web UI image or the Rai
 | POST | `/api/v1/queues/{name}/pause` | Pause |
 | POST | `/api/v1/queues/{name}/resume` | Resume |
 | DELETE | `/api/v1/queues/{name}/jobs` | Delete the waiting jobs. The paused state stays. |
+| DELETE | `/api/v1/queues/{name}?force=` | Remove the queue and its waiting jobs (since 0.8.0). See [Remove a queue](#remove-a-queue). |
 | GET | `/api/v1/jobs?set=&limit=&cursor=&queue=&jobtype=&worker=` | One page of jobs |
 | GET | `/api/v1/jobs/groups?set=` | Jobs grouped by cause |
 | GET | `/api/v1/jobs/{jid}` | One job in any set, with its `set`, or 404. See [One job](#one-job). |
@@ -53,6 +54,17 @@ Filters are optional, and an empty filter matches all jobs:
 With a filter, one page reads at most 5,000 jobs. So a page can have fewer jobs than `limit`, or none, and still have a `next_cursor`. Read pages until `next_cursor` is blank.
 
 Each job has `group`, the same value that `/jobs/groups` returns. A waiting job has `enqueued_at`. A running job has `worker` and `started_at`, and `at` is the end of its reservation.
+
+
+## Remove a queue
+
+`DELETE /api/v1/queues/{name}` does the same as `QUEUE REMOVE` on the job port, for one queue. It deletes the queue and its waiting jobs in one batch.
+
+- `200 {"removed": "<name>", "deleted": <waiting jobs>}`.
+- `404` when the queue does not exist, and `400` for an invalid name.
+- `409 {"error": "...", "workers": ["<wid>", ...]}` when a connected worker reads the queue. The worker would make the queue again on its next fetch, so the remove would not hold. `?force=true` skips this check.
+
+A job that a worker runs now, and a scheduled or retry job of the queue, do not change. When such a job goes back to the queue, the queue is made again.
 
 ## One job
 

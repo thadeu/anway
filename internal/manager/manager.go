@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -219,6 +220,31 @@ func (m *Manager) ResumeQueues(names []string) error {
 
 func (m *Manager) RemoveQueues(names []string) error {
 	return m.store.RemoveQueues(names)
+}
+
+// RemoveQueue deletes one queue and its waiting jobs. Running, scheduled
+// and retry jobs of the queue do not change.
+func (m *Manager) RemoveQueue(name string) (int, bool, error) {
+	return m.store.RemoveQueue(name)
+}
+
+// QueueReaders returns the ids of the connected workers that fetch from the
+// queue, sorted.
+func (m *Manager) QueueReaders(name string) []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	var readers []string
+
+	for _, worker := range m.workers {
+		if worker.Connections > 0 && slices.Contains(worker.Queues, name) {
+			readers = append(readers, worker.WID)
+		}
+	}
+
+	sort.Strings(readers)
+
+	return readers
 }
 
 func (m *Manager) Mutate(mutation storage.Mutation) error {
