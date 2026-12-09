@@ -33,7 +33,29 @@ See [docs/dev/docker.md](docs/dev/docker.md).
 
 Each `v*` tag publishes binaries for Linux and macOS, on x86-64 and arm64, at [Releases](https://github.com/thadeu/anway/releases).
 
-Configure the server with env vars or flags. See [docs/dev/configuration.md](docs/dev/configuration.md).
+## Configuration
+
+Configure the server with env vars. A flag, such as `--bind`, has priority over its env var. See [docs/dev/configuration.md](docs/dev/configuration.md).
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `ANWAY_ADDR` | `127.0.0.1:7419` | Work protocol address (clients and workers). The Docker image uses `0.0.0.0:7419`. |
+| `ANWAY_PASSWORD` | Empty | Client password. Required when `ANWAY_ADDR` is not a loopback address. |
+| `ANWAY_DATA_DIR` | `./data` | Storage directory. The Docker image uses `/data`. |
+| `ANWAY_CONF_DIR` | `./conf.d` | YAML settings (cron, throttles). The Docker image uses `/etc/anway/conf.d`. |
+| `ANWAY_API_ADDR` | Empty (off) | HTTP API for the web console, such as `0.0.0.0:7420`. |
+| `ANWAY_API_TOKEN` | Empty | HTTP API token. Required when `ANWAY_API_ADDR` is not a loopback address. |
+| `ANWAY_TLS_CERT_FILE` | Empty | TLS certificate. Set it with `ANWAY_TLS_KEY_FILE`. |
+| `ANWAY_TLS_KEY_FILE` | Empty | TLS private key. |
+| `ANWAY_SHUTDOWN_TIMEOUT` | `30s` | Most time for running jobs to report at shutdown. |
+| `ANWAY_ALLOW_FLUSH` | `false` | `true` turns on `FLUSH`, which deletes all data. |
+| `METRICS_RETENTION` | `24h` | Time that saved metrics stay, from `1h` to `60d`. |
+| `BACKUP_DIR` | `$ANWAY_DATA_DIR/backups` | Snapshot directory (`kill -USR1`). |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, or `error`. |
+
+Clients and workers read `ANWAY_URL`, such as `tcp://:<ANWAY_PASSWORD>@localhost:7419`. The web console reads `ANWAY_API_URL` and `ANWAY_API_TOKEN`. See [docs/dev/webui.md](docs/dev/webui.md).
+
+Before 0.8.0, the names had no `ANWAY_` prefix (`BIND_ADDR`, `SERVER_PASSWORD`, `WEB_ADDR`, `WEB_TOKEN`, ...). 0.8.0 still reads them, with a warning. 0.9.0 removes them. See [the old names](docs/dev/configuration.md#old-names).
 
 ## Features
 
@@ -43,9 +65,7 @@ Configure the server with env vars or flags. See [docs/dev/configuration.md](doc
 - Cron from YAML files or from the app (`SCHEDULE`), with pause, run now, and the last runs of each entry in the HTTP API. Unique jobs, expiring jobs, and queue throttling.
 - Batches with callbacks and child batches, and job tracking.
 - A death hook that pushes a notice job when a job dies.
-- An HTTP API for the web UI.
-
-There is no web UI yet.
+- An HTTP API and a web console ([anway-webui](https://github.com/thadeu/anway-webui)).
 
 ## Goals
 
@@ -68,6 +88,7 @@ There is no web UI yet.
 - [docs/dev/http-api.md](docs/dev/http-api.md): HTTP API for the web UI.
 - [docs/dev/configuration.md](docs/dev/configuration.md): Configuration.
 - [docs/dev/docker.md](docs/dev/docker.md): Docker image.
+- [docs/dev/webui.md](docs/dev/webui.md): Web console beside the server.
 - [docs/dev/tls.md](docs/dev/tls.md): TLS with Let's Encrypt or Caddy.
 - [docs/dev/clients.md](docs/dev/clients.md): Client repositories and rules.
 - [docs/dev/development.md](docs/dev/development.md): Development rules.
