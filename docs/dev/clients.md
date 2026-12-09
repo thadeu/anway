@@ -126,7 +126,7 @@ Every client implements it with these names and defaults:
 Rules:
 
 - One pusher per client, started at the first `push_async`. A forked process starts its own and never sends the jobs of the parent.
-- The pusher uses its own connection from the pool, so a slow `PUSHB` does not hold a connection that a request needs.
+- The pusher takes a connection from the pool only while it sends one `PUSHB`, so it holds at most one connection that a request could need.
 - The jobs of one `PUSHB` keep the order of their `push_async` calls.
 - `push_async` checks the job (type, queue, args are JSON) before it returns, as `push` does, so a bad job raises in the caller.
 - A client in a test mode that runs jobs at once (Ruby `Anway::Testing`) treats `push_async` as `push`.
