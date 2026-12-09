@@ -5,6 +5,9 @@ on:
     tags:
       - "v*"
 
+  # Started by tag.yml for a tag that it made (vX.Y.Z), or by hand.
+  workflow_dispatch:
+
 permissions:
   contents: write
 
