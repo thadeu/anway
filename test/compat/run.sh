@@ -9,7 +9,7 @@ work="$(mktemp -d)"
 addr="127.0.0.1:17420"
 password="${1:-}"
 
-BIND_ADDR="$addr" DATA_DIR="$work/data" SERVER_PASSWORD="$password" SHUTDOWN_TIMEOUT=4s "$root/bin/server" 2>"$work/log" &
+ANWAY_ADDR="$addr" ANWAY_DATA_DIR="$work/data" ANWAY_PASSWORD="$password" ANWAY_SHUTDOWN_TIMEOUT=4s "$root/bin/server" 2>"$work/log" &
 server=$!
 trap 'kill "$server" 2>/dev/null || true; rm -rf "$work"' EXIT
 sleep 1
@@ -82,8 +82,8 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
 
 tls_addr="127.0.0.1:17422"
 
-BIND_ADDR="$tls_addr" DATA_DIR="$work/tls" SERVER_PASSWORD="$password" \
-  TLS_CERT_FILE="$work/cert.pem" TLS_KEY_FILE="$work/key.pem" "$root/bin/server" 2>"$work/tls-log" &
+ANWAY_ADDR="$tls_addr" ANWAY_DATA_DIR="$work/tls" ANWAY_PASSWORD="$password" \
+  ANWAY_TLS_CERT_FILE="$work/cert.pem" ANWAY_TLS_KEY_FILE="$work/key.pem" "$root/bin/server" 2>"$work/tls-log" &
 server=$!
 sleep 1
 

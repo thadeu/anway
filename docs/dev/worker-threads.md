@@ -36,7 +36,7 @@ The wire format is in [protocol.md](protocol.md#worker-threads).
 
 ```bash
 curl -X PATCH http://127.0.0.1:7420/api/v1/workers/$WID \
-  -H "Authorization: Bearer $WEB_TOKEN" \
+  -H "Authorization: Bearer $ANWAY_API_TOKEN" \
   -d '{"concurrency": 12}'
 ```
 
@@ -48,7 +48,7 @@ curl -X PATCH http://127.0.0.1:7420/api/v1/workers/$WID \
 
 ```bash
 curl -X PATCH http://127.0.0.1:7420/api/v1/workers/$WID \
-  -H "Authorization: Bearer $WEB_TOKEN" \
+  -H "Authorization: Bearer $ANWAY_API_TOKEN" \
   -d '{"autoscale": {"max": 40}}'
 ```
 

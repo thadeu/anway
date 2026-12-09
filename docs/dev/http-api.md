@@ -2,11 +2,11 @@
 
 The web UI uses this API. Job traffic never uses it: producers and workers use the TCP protocol, and the API can be off without effect on jobs.
 
-The API is off by default. Set `WEB_ADDR`, for example `127.0.0.1:7420`. A non-loopback address needs `WEB_TOKEN`.
+The API is off by default. Set `ANWAY_API_ADDR`, for example `127.0.0.1:7420`. A non-loopback address needs `ANWAY_API_TOKEN`.
 
 ## Authentication
 
-Routes under `/api` need `Authorization: Bearer <WEB_TOKEN>` when a token is set. `GET /healthz` needs no token.
+Routes under `/api` need `Authorization: Bearer <ANWAY_API_TOKEN>` when a token is set. `GET /healthz` needs no token.
 
 Do not give the token to a browser. A proxy, such as the web UI image or the Rails mount, holds it.
 
@@ -146,7 +146,7 @@ The server saves each changed minute once a minute and at shutdown, and loads th
 ```
 
 - `id` is a short hash of the source, the tag, the job type, and the schedule. It stays the same across restarts, and across a new `SCHEDULE` with the same entry. A change of the schedule or the job type gives a new id.
-- `source` is `conf.d` for an entry of a YAML file in `CONF_DIR`, or `client` for an entry that an app sent with `SCHEDULE`. A `client` entry also has its `tag`. The `conf.d` entries come first, in file order, then the `client` entries, by tag. See [configuration.md](configuration.md#cron-from-the-app).
+- `source` is `conf.d` for an entry of a YAML file in `ANWAY_CONF_DIR`, or `client` for an entry that an app sent with `SCHEDULE`. A `client` entry also has its `tag`. The `conf.d` entries come first, in file order, then the `client` entries, by tag. See [configuration.md](configuration.md#cron-from-the-app).
 - `next_runs` has the next 5 times, in UTC. `next` is the first of them.
 - `job` is the job that the entry pushes, with the defaults of a push: `queue` `default`, `retry` 25, and `reserve_for` 1800.
 - `paused` is null for an entry that runs on its schedule.

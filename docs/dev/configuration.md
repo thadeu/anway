@@ -1,24 +1,44 @@
 # Configuration
 
-Env vars do not have a product prefix, so a rename does not change deployments.
+Since 0.8.0, the server env vars have the `ANWAY_` prefix. A scope that many apps share (Docker Compose, Voodu) can also give a generic name such as `DATA_DIR` to another app, and the prefix prevents this.
 
 | Env var | Default | Purpose |
 |---|---|---|
-| `BIND_ADDR` | `127.0.0.1:7419` | Work protocol address |
-| `DATA_DIR` | `./data` | Storage directory |
-| `CONF_DIR` | `./conf.d` | YAML settings directory |
-| `SERVER_PASSWORD` | Empty | Client password. Required when `BIND_ADDR` is not a loopback address. |
-| `ALLOW_FLUSH` | `false` | Set to `true` to enable `FLUSH`. |
-| `TLS_CERT_FILE` | Empty | TLS certificate. Set it with `TLS_KEY_FILE`. |
-| `TLS_KEY_FILE` | Empty | TLS private key. |
-| `WEB_ADDR` | Empty | HTTP API address for the web UI. Empty turns it off. |
-| `WEB_TOKEN` | Empty | HTTP API token. Required when `WEB_ADDR` is not a loopback address. |
+| `ANWAY_ADDR` | `127.0.0.1:7419` | Work protocol address |
+| `ANWAY_DATA_DIR` | `./data` | Storage directory |
+| `ANWAY_CONF_DIR` | `./conf.d` | YAML settings directory |
+| `ANWAY_PASSWORD` | Empty | Client password. Required when `ANWAY_ADDR` is not a loopback address. |
+| `ANWAY_ALLOW_FLUSH` | `false` | Set to `true` to enable `FLUSH`. |
+| `ANWAY_TLS_CERT_FILE` | Empty | TLS certificate. Set it with `ANWAY_TLS_KEY_FILE`. |
+| `ANWAY_TLS_KEY_FILE` | Empty | TLS private key. |
+| `ANWAY_API_ADDR` | Empty | HTTP API address for the web UI. Empty turns it off. |
+| `ANWAY_API_TOKEN` | Empty | HTTP API token. Required when `ANWAY_API_ADDR` is not a loopback address. |
 | `METRICS_RETENTION` | `24h` | Time that saved metrics stay. From `1h` to `60d`. Accepts Go durations and days, such as `30d`. |
-| `BACKUP_DIR` | `$DATA_DIR/backups` | Snapshot directory. |
-| `SHUTDOWN_TIMEOUT` | `30s` | Most time for running jobs to report at shutdown. The server stops sooner when no job runs. |
+| `BACKUP_DIR` | `$ANWAY_DATA_DIR/backups` | Snapshot directory. |
+| `ANWAY_SHUTDOWN_TIMEOUT` | `30s` | Most time for running jobs to report at shutdown. The server stops sooner when no job runs. |
 | `LOG_LEVEL` | `info` | Log level |
 
 The server does not start with a public address and no password.
+
+### Old names
+
+0.8.0 still reads the names of 0.7, and logs one warning for each at start, such as `BIND_ADDR is deprecated, use ANWAY_ADDR`. 0.9.0 removes them.
+
+| Old | New |
+|---|---|
+| `BIND_ADDR` | `ANWAY_ADDR` |
+| `DATA_DIR` | `ANWAY_DATA_DIR` |
+| `CONF_DIR` | `ANWAY_CONF_DIR` |
+| `SERVER_PASSWORD` | `ANWAY_PASSWORD` |
+| `WEB_ADDR` | `ANWAY_API_ADDR` |
+| `WEB_TOKEN` | `ANWAY_API_TOKEN` |
+| `SHUTDOWN_TIMEOUT` | `ANWAY_SHUTDOWN_TIMEOUT` |
+| `ALLOW_FLUSH` | `ANWAY_ALLOW_FLUSH` |
+| `TLS_CERT_FILE` | `ANWAY_TLS_CERT_FILE` |
+| `TLS_KEY_FILE` | `ANWAY_TLS_KEY_FILE` |
+
+- When both names are set, the new name wins.
+- One exception: the Docker image sets `ANWAY_ADDR`, `ANWAY_DATA_DIR` and `ANWAY_CONF_DIR`. An old name that you set wins over these image defaults, so a deploy that changes only the image keeps its settings.
 
 Use TLS when clients connect over a shared network. A password does not encrypt job data. See [tls.md](tls.md).
 
@@ -26,7 +46,7 @@ Use TLS when clients connect over a shared network. A password does not encrypt 
 
 `kill -USR1 <pid>` writes a consistent snapshot to `BACKUP_DIR`. The log shows `backup finished` or `backup failed`. The file appears only when it is complete.
 
-To restore, stop the server and replace `$DATA_DIR/jobs.db` with a snapshot.
+To restore, stop the server and replace `$ANWAY_DATA_DIR/jobs.db` with a snapshot.
 
 - Keep backups on a different disk. The default directory is on the data disk.
 - The server does not delete old snapshots.
@@ -39,18 +59,18 @@ Flags have priority over env vars. The password has no flag, because a process l
 
 | Flag | Env var |
 |---|---|
-| `--bind` | `BIND_ADDR` |
-| `--data-dir` | `DATA_DIR` |
-| `--conf-dir` | `CONF_DIR` |
-| `--tls-cert` | `TLS_CERT_FILE` |
-| `--tls-key` | `TLS_KEY_FILE` |
-| `--web` | `WEB_ADDR` |
+| `--bind` | `ANWAY_ADDR` |
+| `--data-dir` | `ANWAY_DATA_DIR` |
+| `--conf-dir` | `ANWAY_CONF_DIR` |
+| `--tls-cert` | `ANWAY_TLS_CERT_FILE` |
+| `--tls-key` | `ANWAY_TLS_KEY_FILE` |
+| `--web` | `ANWAY_API_ADDR` |
 | `--version` | None |
 | `--help` | None |
 
 ## YAML settings
 
-The server merges all `*.yml` and `*.yaml` files in `CONF_DIR`, in name order. `SIGHUP` reloads them. If a file is invalid, the old settings stay active. At boot, an invalid file stops the server. An unknown field is an error, so a typing error does not pass.
+The server merges all `*.yml` and `*.yaml` files in `ANWAY_CONF_DIR`, in name order. `SIGHUP` reloads them. If a file is invalid, the old settings stay active. At boot, an invalid file stops the server. An unknown field is an error, so a typing error does not pass.
 
 ```yaml
 throttles:
@@ -73,7 +93,7 @@ cron:
 
 ### Cron from the app
 
-Since 0.6.0, an app can also declare its cron entries in its own code or config, without access to `CONF_DIR`. The client sends them with `SCHEDULE`, and the server saves them on disk. A worker of an official client sends its declared entries each time it starts. This is the model of topic subscriptions.
+Since 0.6.0, an app can also declare its cron entries in its own code or config, without access to `ANWAY_CONF_DIR`. The client sends them with `SCHEDULE`, and the server saves them on disk. A worker of an official client sends its declared entries each time it starts. This is the model of topic subscriptions.
 
 ```text
 SCHEDULE {"tag":"shop","entries":[{"schedule":"0 0 * * *","job":{"type":"credits.refill","queue":"default","retry":3}}]}

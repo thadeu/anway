@@ -34,27 +34,51 @@ type Config struct {
 	ShutdownTimeout  time.Duration
 	LogLevel         slog.Level
 	ShowVersion      bool
+
+	// Deprecations lists the old env var names in use, for one warning each at start.
+	Deprecations []string
+}
+
+// imageDefaults are the values that the Docker image sets with the new names.
+// An old name set by the user still wins over them, so a deploy that changes
+// only the image keeps its settings. Remove with the old names in 0.9.0.
+var imageDefaults = map[string]string{
+	"ANWAY_ADDR":     "0.0.0.0:7419",
+	"ANWAY_DATA_DIR": "/data",
+	"ANWAY_CONF_DIR": "/etc/anway/conf.d",
 }
 
 // Load reads env vars, then applies flags, which have priority.
 func Load(args []string) (Config, error) {
+	var old []string
+
+	read := func(key, oldKey, fallback string) string {
+		value, usedOld := envAny(key, oldKey, fallback)
+
+		if usedOld {
+			old = append(old, fmt.Sprintf("%s is deprecated, use %s", oldKey, key))
+		}
+
+		return value
+	}
+
 	cfg := Config{
-		BindAddr:        env("BIND_ADDR", "127.0.0.1:7419"),
-		DataDir:         env("DATA_DIR", "./data"),
-		ConfDir:         env("CONF_DIR", "./conf.d"),
-		Password:        os.Getenv("SERVER_PASSWORD"),
-		AllowFlush:      os.Getenv("ALLOW_FLUSH") == "true",
-		TLSCertFile:     os.Getenv("TLS_CERT_FILE"),
-		TLSKeyFile:      os.Getenv("TLS_KEY_FILE"),
-		WebAddr:         os.Getenv("WEB_ADDR"),
-		WebToken:        os.Getenv("WEB_TOKEN"),
+		BindAddr:        read("ANWAY_ADDR", "BIND_ADDR", "127.0.0.1:7419"),
+		DataDir:         read("ANWAY_DATA_DIR", "DATA_DIR", "./data"),
+		ConfDir:         read("ANWAY_CONF_DIR", "CONF_DIR", "./conf.d"),
+		Password:        read("ANWAY_PASSWORD", "SERVER_PASSWORD", ""),
+		AllowFlush:      read("ANWAY_ALLOW_FLUSH", "ALLOW_FLUSH", "") == "true",
+		TLSCertFile:     read("ANWAY_TLS_CERT_FILE", "TLS_CERT_FILE", ""),
+		TLSKeyFile:      read("ANWAY_TLS_KEY_FILE", "TLS_KEY_FILE", ""),
+		WebAddr:         read("ANWAY_API_ADDR", "WEB_ADDR", ""),
+		WebToken:        read("ANWAY_API_TOKEN", "WEB_TOKEN", ""),
 		ShutdownTimeout: 30 * time.Second,
 	}
 
-	if raw := os.Getenv("SHUTDOWN_TIMEOUT"); raw != "" {
+	if raw := read("ANWAY_SHUTDOWN_TIMEOUT", "SHUTDOWN_TIMEOUT", ""); raw != "" {
 		timeout, err := time.ParseDuration(raw)
 		if err != nil {
-			return Config{}, fmt.Errorf("invalid SHUTDOWN_TIMEOUT: %w", err)
+			return Config{}, fmt.Errorf("invalid ANWAY_SHUTDOWN_TIMEOUT: %w", err)
 		}
 
 		cfg.ShutdownTimeout = timeout
@@ -66,6 +90,7 @@ func Load(args []string) (Config, error) {
 	}
 
 	cfg.MetricsRetention = retention
+	cfg.Deprecations = old
 
 	if err := cfg.LogLevel.UnmarshalText([]byte(env("LOG_LEVEL", "info"))); err != nil {
 		return Config{}, fmt.Errorf("invalid LOG_LEVEL: %w", err)
@@ -100,15 +125,15 @@ func Load(args []string) (Config, error) {
 
 func (c Config) validate() error {
 	if (c.TLSCertFile == "") != (c.TLSKeyFile == "") {
-		return errors.New("TLS_CERT_FILE and TLS_KEY_FILE must be set together")
+		return errors.New("ANWAY_TLS_CERT_FILE and ANWAY_TLS_KEY_FILE must be set together")
 	}
 
 	if c.Password == "" && !isLoopback(c.BindAddr) {
-		return fmt.Errorf("SERVER_PASSWORD is required when BIND_ADDR is %s", c.BindAddr)
+		return fmt.Errorf("ANWAY_PASSWORD is required when ANWAY_ADDR is %s", c.BindAddr)
 	}
 
 	if c.WebAddr != "" && c.WebToken == "" && !isLoopback(c.WebAddr) {
-		return fmt.Errorf("WEB_TOKEN is required when WEB_ADDR is %s", c.WebAddr)
+		return fmt.Errorf("ANWAY_API_TOKEN is required when ANWAY_API_ADDR is %s", c.WebAddr)
 	}
 
 	return nil
@@ -167,4 +192,22 @@ func env(key, fallback string) string {
 	}
 
 	return fallback
+}
+
+// envAny reads key, then the deprecated oldKey, then fallback. The old name is
+// used when the new one is empty or holds only the Docker image default. It
+// reports whether the old name was used.
+func envAny(key, oldKey, fallback string) (string, bool) {
+	value := os.Getenv(key)
+	oldValue := os.Getenv(oldKey)
+
+	if oldValue != "" && (value == "" || value == imageDefaults[key]) {
+		return oldValue, true
+	}
+
+	if value != "" {
+		return value, false
+	}
+
+	return fallback, false
 }

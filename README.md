@@ -18,13 +18,13 @@ Any language can push a job, and a worker in another language can run it. For ex
 ```bash
 mise install
 go build -o bin/server ./cmd/server
-DATA_DIR=./data ./bin/server
+ANWAY_DATA_DIR=./data ./bin/server
 ```
 
 ## Docker
 
 ```bash
-docker run -p 7419:7419 -e SERVER_PASSWORD=change-me -v anway-data:/data ghcr.io/thadeu/anway:latest
+docker run -p 7419:7419 -e ANWAY_PASSWORD=change-me -v anway-data:/data ghcr.io/thadeu/anway:latest
 ```
 
 See [docs/dev/docker.md](docs/dev/docker.md).

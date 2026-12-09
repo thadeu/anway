@@ -25,7 +25,7 @@ func startServer(t *testing.T, binary, dir, addr string) *exec.Cmd {
 	t.Helper()
 
 	cmd := exec.Command(binary)
-	cmd.Env = append(os.Environ(), "BIND_ADDR="+addr, "DATA_DIR="+dir)
+	cmd.Env = append(os.Environ(), "ANWAY_ADDR="+addr, "ANWAY_DATA_DIR="+dir)
 
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -302,8 +302,8 @@ func TestShutdownUnderLoadIsClean(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Setenv("CONF_DIR", conf)
-	t.Setenv("SHUTDOWN_TIMEOUT", "200ms")
+	t.Setenv("ANWAY_CONF_DIR", conf)
+	t.Setenv("ANWAY_SHUTDOWN_TIMEOUT", "200ms")
 
 	addr := freeAddr(t)
 	server := startServer(t, binary, t.TempDir(), addr)
@@ -379,7 +379,7 @@ func TestKilledRunningJobsStayDead(t *testing.T) {
 	addr := freeAddr(t)
 	web := freeAddr(t)
 
-	t.Setenv("WEB_ADDR", web)
+	t.Setenv("ANWAY_API_ADDR", web)
 
 	server := startServer(t, binary, dir, addr)
 
@@ -549,7 +549,7 @@ func TestWorkerSettingSurvivesKill(t *testing.T) {
 	addr := freeAddr(t)
 	web := freeAddr(t)
 
-	t.Setenv("WEB_ADDR", web)
+	t.Setenv("ANWAY_API_ADDR", web)
 
 	server := startServer(t, binary, dir, addr)
 	first := connectWorker(t, addr, "first")
@@ -795,7 +795,7 @@ func TestScheduleSurvivesKill(t *testing.T) {
 	addr := freeAddr(t)
 	web := freeAddr(t)
 
-	t.Setenv("WEB_ADDR", web)
+	t.Setenv("ANWAY_API_ADDR", web)
 
 	server := startServer(t, binary, dir, addr)
 
@@ -894,7 +894,7 @@ func TestCronPauseAndRunsSurviveKill(t *testing.T) {
 	addr := freeAddr(t)
 	web := freeAddr(t)
 
-	t.Setenv("WEB_ADDR", web)
+	t.Setenv("ANWAY_API_ADDR", web)
 
 	server := startServer(t, binary, dir, addr)
 

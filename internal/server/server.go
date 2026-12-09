@@ -706,7 +706,7 @@ func (s *Server) info(conn net.Conn) error {
 
 func (s *Server) flush(conn net.Conn) error {
 	if !s.allowFlush {
-		return errors.New("FLUSH is disabled, set ALLOW_FLUSH=true to enable it")
+		return errors.New("FLUSH is disabled, set ANWAY_ALLOW_FLUSH=true to enable it")
 	}
 
 	if err := s.manager.Flush(); err != nil {

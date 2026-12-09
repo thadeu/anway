@@ -11,10 +11,10 @@ The server reads standard PEM files, so a Let's Encrypt certificate works direct
 ```bash
 certbot certonly --standalone -d jobs.example.com
 
-BIND_ADDR=0.0.0.0:7419 \
-SERVER_PASSWORD=change-me \
-TLS_CERT_FILE=/etc/letsencrypt/live/jobs.example.com/fullchain.pem \
-TLS_KEY_FILE=/etc/letsencrypt/live/jobs.example.com/privkey.pem \
+ANWAY_ADDR=0.0.0.0:7419 \
+ANWAY_PASSWORD=change-me \
+ANWAY_TLS_CERT_FILE=/etc/letsencrypt/live/jobs.example.com/fullchain.pem \
+ANWAY_TLS_KEY_FILE=/etc/letsencrypt/live/jobs.example.com/privkey.pem \
 ./bin/server
 ```
 

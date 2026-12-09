@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestValidate(t *testing.T) {
 	cases := []struct {
@@ -27,8 +30,8 @@ func TestValidate(t *testing.T) {
 }
 
 func TestFlagsOverrideEnv(t *testing.T) {
-	t.Setenv("BIND_ADDR", "127.0.0.1:1")
-	t.Setenv("DATA_DIR", "/env")
+	t.Setenv("ANWAY_ADDR", "127.0.0.1:1")
+	t.Setenv("ANWAY_DATA_DIR", "/env")
 
 	cfg, err := Load([]string{"--bind", "127.0.0.1:2"})
 	if err != nil {
@@ -57,5 +60,76 @@ func TestParseRetention(t *testing.T) {
 		if _, err := parseRetention(raw); (err == nil) != valid {
 			t.Fatalf("%s: unexpected result: %v", raw, err)
 		}
+	}
+}
+
+func TestNewNames(t *testing.T) {
+	t.Setenv("ANWAY_ADDR", "0.0.0.0:1")
+	t.Setenv("ANWAY_PASSWORD", "secret")
+	t.Setenv("ANWAY_API_ADDR", "0.0.0.0:2")
+	t.Setenv("ANWAY_API_TOKEN", "token")
+	t.Setenv("ANWAY_SHUTDOWN_TIMEOUT", "5s")
+	t.Setenv("ANWAY_ALLOW_FLUSH", "true")
+
+	cfg, err := Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.BindAddr != "0.0.0.0:1" || cfg.Password != "secret" || cfg.WebAddr != "0.0.0.0:2" || cfg.WebToken != "token" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+
+	if cfg.ShutdownTimeout != 5*time.Second || !cfg.AllowFlush || len(cfg.Deprecations) != 0 {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
+
+func TestOldNamesWithWarning(t *testing.T) {
+	t.Setenv("BIND_ADDR", "0.0.0.0:1")
+	t.Setenv("SERVER_PASSWORD", "secret")
+	t.Setenv("WEB_TOKEN", "token")
+
+	cfg, err := Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.BindAddr != "0.0.0.0:1" || cfg.Password != "secret" || cfg.WebToken != "token" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+
+	if len(cfg.Deprecations) != 3 || cfg.Deprecations[0] != "BIND_ADDR is deprecated, use ANWAY_ADDR" {
+		t.Fatalf("unexpected warnings: %v", cfg.Deprecations)
+	}
+}
+
+func TestNewNameWins(t *testing.T) {
+	t.Setenv("ANWAY_DATA_DIR", "/new")
+	t.Setenv("DATA_DIR", "/old")
+
+	cfg, err := Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.DataDir != "/new" || len(cfg.Deprecations) != 0 {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
+
+func TestOldNameWinsOverImageDefault(t *testing.T) {
+	t.Setenv("ANWAY_ADDR", "0.0.0.0:7419")
+	t.Setenv("ANWAY_DATA_DIR", "/data")
+	t.Setenv("BIND_ADDR", "127.0.0.1:9000")
+	t.Setenv("DATA_DIR", "/custom")
+
+	cfg, err := Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.BindAddr != "127.0.0.1:9000" || cfg.DataDir != "/custom" || len(cfg.Deprecations) != 2 {
+		t.Fatalf("unexpected config: %+v", cfg)
 	}
 }

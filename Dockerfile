@@ -18,7 +18,7 @@ RUN mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot
 
-ENV BIND_ADDR=0.0.0.0:7419 DATA_DIR=/data CONF_DIR=/etc/anway/conf.d
+ENV ANWAY_ADDR=0.0.0.0:7419 ANWAY_DATA_DIR=/data ANWAY_CONF_DIR=/etc/anway/conf.d
 
 COPY --from=build /out/anway /usr/local/bin/anway
 COPY --from=build --chown=65532:65532 /out/data /data

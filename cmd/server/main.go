@@ -134,6 +134,10 @@ func run() error {
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
 
+	for _, warning := range cfg.Deprecations {
+		log.Warn(warning)
+	}
+
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return err
 	}
@@ -229,7 +233,7 @@ func run() error {
 
 const webShutdown = 5 * time.Second
 
-// startWeb serves the web API when WEB_ADDR is set. It returns nil when it is off.
+// startWeb serves the web API when ANWAY_API_ADDR is set. It returns nil when it is off.
 func startWeb(cfg config.Config, jobs *manager.Manager, srv *server.Server, scheduler *cron.Scheduler, log *slog.Logger) (*http.Server, error) {
 	if cfg.WebAddr == "" {
 		return nil, nil

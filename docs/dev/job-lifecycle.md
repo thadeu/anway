@@ -43,7 +43,7 @@ The `failure` field records the retry count, the failure time, the next retry ti
 1. The server closes its port, so no new client connects.
 2. The server stops giving out jobs. `FETCH` returns no job, and the jobs in the queues stay there.
 3. Running jobs can still send `ACK` or `FAIL` on their open connections.
-4. The server stops when no job runs, when no client is connected, or when `SHUTDOWN_TIMEOUT` ends.
+4. The server stops when no job runs, when no client is connected, or when `ANWAY_SHUTDOWN_TIMEOUT` ends.
 5. Jobs that did not report return through the reservation timeout after the restart.
 
 The server does not send `quiet` or `terminate` for its own shutdown. A worker that gets `quiet` stays quiet, so after a restart it would never fetch again. Workers reconnect and fetch again when the server comes back. `quiet` and `terminate` in the `BEAT` reply stay in the protocol for an operator who stops workers.
