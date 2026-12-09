@@ -13,7 +13,67 @@ Any language can push a job, and a worker in another language can run it. For ex
 
 > Status: phase 1 core.
 
-## Run
+## Quick start: server and web console on one host
+
+Two containers: `anway` (the server) and `anway-webui` (the console). The console reads the server HTTP API on port 7420, so both need the same token.
+
+**Server (`ghcr.io/thadeu/anway`):**
+
+| Env var | Value | Why |
+|---|---|---|
+| `ANWAY_PASSWORD` | a random secret | Required: the image listens on `0.0.0.0:7419`. Your apps use it in `ANWAY_URL`. |
+| `ANWAY_API_ADDR` | `0.0.0.0:7420` | Turns on the HTTP API for the console. Off when empty. |
+| `ANWAY_API_TOKEN` | a random secret | Required with a non-loopback `ANWAY_API_ADDR`. |
+
+**Console (`ghcr.io/thadeu/anway-webui`):**
+
+| Env var | Value | Why |
+|---|---|---|
+| `ANWAY_API_URL` | `http://anway:7420` | The server API, by the name of the server container. Not `127.0.0.1`: inside a container, that is the console itself. |
+| `ANWAY_API_TOKEN` | the same token as the server | A different token gets `401`. |
+| `PORT` | `8080` (default) | Console port. |
+
+**Your apps and workers:** `ANWAY_URL=tcp://:<ANWAY_PASSWORD>@<host>:7419`.
+
+`compose.yml`:
+
+```yaml
+services:
+  anway:
+    image: ghcr.io/thadeu/anway:0.8.0
+    environment:
+      ANWAY_PASSWORD: change-me
+      ANWAY_API_ADDR: 0.0.0.0:7420
+      ANWAY_API_TOKEN: change-me-too
+    volumes:
+      - anway-data:/data
+    ports:
+      - "7419:7419"
+    stop_grace_period: 35s
+
+  anway-webui:
+    image: ghcr.io/thadeu/anway-webui:0.8.0
+    environment:
+      ANWAY_API_URL: http://anway:7420
+      ANWAY_API_TOKEN: change-me-too
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - anway
+
+volumes:
+  anway-data:
+```
+
+Then `docker compose up -d`, and open http://127.0.0.1:8080.
+
+- Port 7420 is not published: only the console reaches it, on the Compose network.
+- The console has no login. Publish it on `127.0.0.1` (as above), or behind a VPN, a firewall, or a proxy with sign-in.
+- Port 7419 is open to your apps. Keep it on a private network, or use TLS ([docs/dev/tls.md](docs/dev/tls.md)).
+
+More: [docs/dev/webui.md](docs/dev/webui.md) (Docker without Compose, Voodu, common errors).
+
+## Run from source
 
 ```bash
 mise install
