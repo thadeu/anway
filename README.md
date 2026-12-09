@@ -31,7 +31,7 @@ Two containers: `anway` (the server) and `anway-webui` (the console). The consol
 |---|---|---|
 | `ANWAY_API_URL` | `http://anway:7420` | The server API, by the name of the server container. Not `127.0.0.1`: inside a container, that is the console itself. |
 | `ANWAY_API_TOKEN` | the same token as the server | A different token gets `401`. |
-| `PORT` | `8080` (default) | Console port. |
+| `ANWAY_UI_PORT` | `8080` (default) | Console port. Not `PORT`, so it does not collide with the port of another app. |
 
 **Your apps and workers:** `ANWAY_URL=tcp://:<ANWAY_PASSWORD>@<host>:7419`.
 

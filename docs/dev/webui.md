@@ -17,8 +17,10 @@ The API is off by default. The console needs it. See [http-api.md](http-api.md).
 |---|---|---|
 | `ANWAY_API_URL` | `http://127.0.0.1:7420` | The API URL, as the console sees it |
 | `ANWAY_API_TOKEN` | Empty | The same token as the server |
-| `PORT` | `8080` | Console port |
-| `HOST` | `0.0.0.0` | Console address |
+| `ANWAY_UI_PORT` | `8080` | Console port |
+| `ANWAY_UI_HOST` | `0.0.0.0` | Console address |
+
+Since 0.8.1. Before, the console read `PORT` and `HOST`. They still work until 0.9.0, with a warning, but a shared scope can give them to another app, such as Rails.
 
 ## Docker
 
@@ -78,7 +80,7 @@ vd config <scope> set ANWAY_PASSWORD=change-me ANWAY_API_TOKEN=change-me-too
 ```
 
 - Server: `ANWAY_API_ADDR=0.0.0.0:7420`.
-- Console: `ANWAY_API_URL=http://anway-0.<scope>.voodu:7420`, and `PORT` for the console port.
+- Console: `ANWAY_API_URL=http://anway-0.<scope>.voodu:7420`, and `ANWAY_UI_PORT` for the console port.
 
 ## Common errors
 
