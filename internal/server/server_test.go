@@ -1119,7 +1119,7 @@ func TestHelloRegistersWorkerData(t *testing.T) {
 	reader := bufio.NewReader(conn)
 
 	reader.ReadString('\n')
-	io.WriteString(conn, `HELLO {"v":2,"wid":"w9","hostname":"mta-1","pid":42,"labels":["go"],"concurrency":200,"tag":"billing","queues":["critical","default"]}`+"\r\n")
+	io.WriteString(conn, `HELLO {"v":2,"wid":"w9","hostname":"mta-1","pid":42,"labels":["go"],"concurrency":200,"tag":"billing","name":" Billing\u0007 (main) ","queues":["critical","default"]}`+"\r\n")
 	reader.ReadString('\n')
 
 	workers := f.manager.Workers()
@@ -1130,6 +1130,10 @@ func TestHelloRegistersWorkerData(t *testing.T) {
 
 	if workers[0].Tag != "billing" || len(workers[0].Queues) != 2 || workers[0].Started.IsZero() {
 		t.Fatalf("a worker needs its tag, queues, and start: %+v", workers[0])
+	}
+
+	if workers[0].Name != "Billing (main)" {
+		t.Fatalf("a worker name must have no control characters or outer spaces: %q", workers[0].Name)
 	}
 
 	conn.Close()

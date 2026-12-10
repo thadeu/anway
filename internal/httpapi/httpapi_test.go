@@ -652,7 +652,7 @@ func TestEnqueue(t *testing.T) {
 func TestWorkersShowConcurrencyAndBusy(t *testing.T) {
 	f := start(t)
 
-	f.manager.Register(manager.WorkerInfo{WID: "w1", Hostname: "mta-1", Labels: []string{"go"}, Concurrency: 200, Tag: "shop", Queues: []string{"mailers", "default"}})
+	f.manager.Register(manager.WorkerInfo{WID: "w1", Hostname: "mta-1", Labels: []string{"go"}, Concurrency: 200, Tag: "shop", Name: "Mailer", Queues: []string{"mailers", "default"}})
 	f.push("a", "x", "default", time.Time{})
 
 	if _, err := f.manager.Fetch(t.Context(), []string{"default"}, "w1"); err != nil {
@@ -671,6 +671,10 @@ func TestWorkersShowConcurrencyAndBusy(t *testing.T) {
 
 	if workers.Workers[0]["tag"] != "shop" || fmt.Sprint(workers.Workers[0]["queues"]) != "[mailers default]" || workers.Workers[0]["started_seconds"] == nil {
 		t.Fatalf("a worker needs its tag, queues, and start: %+v", workers.Workers[0])
+	}
+
+	if workers.Workers[0]["name"] != "Mailer" {
+		t.Fatalf("a worker needs its name: %+v", workers.Workers[0])
 	}
 
 	var overview struct {
@@ -770,7 +774,7 @@ func TestTopicsListSubscriptionsAndTheirWorkers(t *testing.T) {
 		}
 	}
 
-	f.manager.Register(manager.WorkerInfo{WID: "ruby", Hostname: "mac", PID: 7, Tag: "shop", Queues: []string{"push"}})
+	f.manager.Register(manager.WorkerInfo{WID: "ruby", Hostname: "mac", PID: 7, Tag: "shop", Name: "Push", Queues: []string{"push"}})
 	f.manager.Register(manager.WorkerInfo{WID: "go", Hostname: "box", PID: 9})
 
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
@@ -802,7 +806,7 @@ func TestTopicsListSubscriptionsAndTheirWorkers(t *testing.T) {
 		t.Fatalf("a subscription that no worker fetches from must have no workers: %+v", audit)
 	}
 
-	if len(chat) != 2 || chat[0].Queue != "push" || len(chat[0].Workers) != 1 || chat[0].Workers[0]["tag"] != "shop" {
+	if len(chat) != 2 || chat[0].Queue != "push" || len(chat[0].Workers) != 1 || chat[0].Workers[0]["tag"] != "shop" || chat[0].Workers[0]["name"] != "Push" {
 		t.Fatalf("a worker with the queue in HELLO must show: %+v", chat)
 	}
 

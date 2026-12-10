@@ -27,7 +27,7 @@ Do not give the token to a browser. A proxy, such as the web UI image or the Rai
 | GET | `/api/v1/jobs/{jid}` | One job in any set, with its `set`, or 404. See [One job](#one-job). |
 | POST | `/api/v1/jobs/actions` | Requeue, kill, or discard jobs |
 | POST | `/api/v1/jobs` | Enqueue a job. The body is a job payload. |
-| GET | `/api/v1/workers` | Worker processes: hostname, pid, tag, queues, threads, busy count, start time, last beat |
+| GET | `/api/v1/workers` | Worker processes: hostname, pid, tag, name, queues, threads, busy count, start time, last beat |
 | PATCH | `/api/v1/workers/{wid}` | Change the threads of a worker, or its autoscale. See [Workers](#workers). |
 | GET | `/api/v1/topics` | Topics, their subscriptions, and the connected workers that fetch from each subscription queue. See [topics.md](topics.md#http-api-and-web-ui). |
 | GET | `/api/v1/schedules` | Cron entries with their next runs, job, pause and last runs, the workers of each tag, and throttles in use. See [Schedules](#schedules). |

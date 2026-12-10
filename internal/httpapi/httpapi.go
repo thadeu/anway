@@ -594,6 +594,7 @@ func workerView(worker manager.WorkerInfo, busy int, now time.Time) map[string]a
 		"autoscale":         worker.Autoscale,
 		"saved":             worker.Saved,
 		"tag":               worker.Tag,
+		"name":              worker.Name,
 		"queues":            nonNil(worker.Queues),
 		"started_seconds":   int(now.Sub(worker.Started).Seconds()),
 		"busy":              busy,

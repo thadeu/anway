@@ -49,6 +49,7 @@ func subscriptionView(subscription storage.Subscription, workers []manager.Worke
 			"hostname": worker.Hostname,
 			"pid":      worker.PID,
 			"tag":      worker.Tag,
+			"name":     worker.Name,
 			"labels":   nonNil(worker.Labels),
 		})
 	}

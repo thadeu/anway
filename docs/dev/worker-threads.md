@@ -19,6 +19,7 @@ A worker process runs a number of jobs at once: threads in Ruby, goroutines in G
 - The change travels in the `BEAT` reply. It reaches the worker at its next beat, up to 15 seconds later.
 - The worker starts threads at once. A thread that must stop first finishes its job. The worker never stops a running job to scale down.
 - The server saves the change for the worker **name**: its hostname and its tag. A new process with that name, for example after a restart or a deploy, starts with the saved setting, not with its config. A reset drops the saved setting. See [Saved settings](#saved-settings).
+- The `name` field of HELLO is not part of this name: it is only a label for the web UI. Two processes with the same hostname and tag share a saved setting, also with different `name` values.
 
 ## Which workers can scale
 

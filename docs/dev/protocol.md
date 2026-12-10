@@ -16,6 +16,7 @@ The protocol follows the [public Faktory work protocol](https://github.com/contr
 3. A worker also sends `hostname`, `wid`, `pid`, and `labels`. It can also send these Anway extensions, which the web UI shows:
    - `concurrency`: the number of jobs it runs at once, shown as threads.
    - `tag`: a short name for the app or the role of the process, such as `shop`. Sidekiq calls this the tag.
+   - `name`: a label for the process in the web UI and Anway Cloud, such as `Atendimento (alta)`. The web UI shows `hostname:pid` when there is no name. The server drops control characters and keeps at most 100 characters. It is only a label: the server never uses it as a key, and two processes can have the same name.
    - `queues`: the queues that it fetches, in order.
    - `autoscale`: `{"max": n}` or `{"min": n, "max": n}`, to start with autoscale on. Min is `concurrency` by default. See [Worker threads](#worker-threads).
    - `max_concurrency`: the most threads that the worker can run, such as the size of its database pool. The server never asks for more, and lowers an autoscale max to it.

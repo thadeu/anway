@@ -53,3 +53,4 @@ Each client must pass these scenarios against a real server. A client maps each 
 | S02 | `schedule` with a bad schedule, or with an entry that has no job type, is an error, and the entries of the tag do not change. |
 | S03 | A worker that declares `cron` for two events sends one `SCHEDULE` with all entries and its tag when it starts. Each job has the event as its type, and the queue and retry of the declaration. A worker that declares `cron` with no tag does not start. |
 | W12 | The worker sends its thread count in `BEAT`. When the reply has `concurrency`, it starts or stops threads, lets a thread that stops finish its job, and reports the new count in a `BEAT` at once, not at the next interval. |
+| W13 | A worker with a name in its config sends it in `HELLO` as `name`, and `GET /api/v1/workers` shows it. A worker with no name sends no `name`, and its `name` in the API is empty. |

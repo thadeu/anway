@@ -85,7 +85,7 @@ The reply has `"jobs": 0`. A requeue of this job, with `MUTATE` or the web UI, p
 
 ## HTTP API and web UI
 
-`GET /api/v1/topics` lists each topic, by name, with its subscriptions. Each subscription has its queue, job type, `retry`, `reserve_for`, `created_at`, and `workers`: the connected workers that fetch from its queue, with `wid`, `hostname`, `pid`, `tag`, and `labels`.
+`GET /api/v1/topics` lists each topic, by name, with its subscriptions. Each subscription has its queue, job type, `retry`, `reserve_for`, `created_at`, and `workers`: the connected workers that fetch from its queue, with `wid`, `hostname`, `pid`, `tag`, `name`, and `labels`.
 
 The server knows the queues of a worker from its HELLO, or from its first `FETCH` when HELLO has no queues. So a Faktory client also shows.
 

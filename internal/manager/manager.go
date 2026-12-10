@@ -43,9 +43,13 @@ type WorkerInfo struct {
 	Tag         string
 	Queues      []string
 	Connections int
-	State       string
-	Started     time.Time
-	LastBeat    time.Time
+
+	// Name is a label for the web UI. The server never uses it as a key:
+	// saved settings belong to the hostname and the tag.
+	Name     string
+	State    string
+	Started  time.Time
+	LastBeat time.Time
 
 	// Base is the thread count in HELLO, and Limit the most that the worker
 	// can run, or 0 for no limit. Scalable is true once the worker sends its
@@ -461,6 +465,7 @@ func (m *Manager) Register(info WorkerInfo) {
 	current.PID = info.PID
 	current.Labels = info.Labels
 	current.Tag = info.Tag
+	current.Name = info.Name
 	current.Queues = info.Queues
 	current.Connections++
 	current.LastBeat = time.Now()

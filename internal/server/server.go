@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/thadeu/anway/internal/config"
 	"github.com/thadeu/anway/internal/cron"
@@ -32,6 +33,9 @@ const (
 	hashIterations   = 5000
 	handshakeTimeout = 10 * time.Second
 	writeTimeout     = 30 * time.Second
+
+	// maxWorkerName is the most characters of a worker name in HELLO.
+	maxWorkerName = 100
 )
 
 // Options holds the settings that change what clients can do.
@@ -166,6 +170,7 @@ type hello struct {
 	Labels      []string `json:"labels"`
 	Concurrency int      `json:"concurrency"`
 	Tag         string   `json:"tag"`
+	Name        string   `json:"name"`
 	Queues      []string `json:"queues"`
 
 	Autoscale      *manager.Autoscale `json:"autoscale"`
@@ -266,6 +271,7 @@ func (s *Server) handshake(current *session) error {
 			Labels:      request.Labels,
 			Concurrency: request.Concurrency,
 			Tag:         request.Tag,
+			Name:        workerLabel(request.Name),
 			Queues:      request.Queues,
 			Autoscale:   request.Autoscale,
 			Limit:       request.MaxConcurrency,
@@ -273,6 +279,27 @@ func (s *Server) handshake(current *session) error {
 	}
 
 	return protocol.WriteSimple(current.conn, "OK")
+}
+
+// workerLabel cleans the name that a worker sends in HELLO. The name is only a
+// label for the web UI, so the server drops control characters and keeps at
+// most maxWorkerName characters, and never refuses the worker for it.
+func workerLabel(name string) string {
+	clean := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+
+		return r
+	}, strings.TrimSpace(name))
+
+	runes := []rune(clean)
+
+	if len(runes) > maxWorkerName {
+		runes = runes[:maxWorkerName]
+	}
+
+	return strings.TrimSpace(string(runes))
 }
 
 // dispatch runs one command. It returns true when the connection must close.
