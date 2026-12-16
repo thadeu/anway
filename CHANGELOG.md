@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-16
+
 ### Changed
 
 - Connection loss: every client has the same reconnect limit (`reconnect_timeout`, 30 s, waits up to 2 s apart), and a worker sends its `SUBSCRIBE` and `SCHEDULE` again after a reconnect, so a server that lost its data dir gets them back. See [clients.md](docs/dev/clients.md#connection-loss).
