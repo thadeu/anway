@@ -99,11 +99,12 @@ Every client does these things:
 - **Idle check.** A pooled connection unused for more than 30 seconds (configurable) is closed and opened again before use.
 - **TCP keepalive** on every socket, with a first probe after 15 seconds idle where the platform allows it.
 - **Workers never stop on a connection loss.** A worker that starts before the server waits for it, and the fetch and beat loops continue after a server restart, with a backoff up to 30 seconds. A wrong password or a bad cron entry still stops the start.
+- **Workers declare again after a reconnect.** When a call succeeds on a new connection after a connection loss, the worker sends all its `SUBSCRIBE` commands and its `SCHEDULE` again, before its next `FETCH` or after its next beat. Both are idempotent, and a server that lost its data dir gets them back.
 
 | Option | Go | Ruby | JS | Default |
 |---|---|---|---|---|
 | Idle limit | `IdleTimeout` | `idle_timeout` | `idleTimeout` | 30 s |
-| Reconnect limit | `ReconnectTimeout` | `reconnect_attempts`, `reconnect_max_delay` | `reconnectTimeout` | 30 s (Ruby: 8 attempts, at most 2 s apart) |
+| Reconnect limit | `ReconnectTimeout` | `reconnect_timeout` | `reconnectTimeout` | 30 s. Resends go at once 3 times, then 100 ms doubling up to 2 s, with jitter. A negative value (Ruby: `nil`) turns the retry off. |
 | Keepalive | `KeepAlive` | always on | `keepAlive` | 15 s |
 
 ## Worker shutdown
