@@ -85,6 +85,27 @@ Names follow the style of each language: `reserve_for` in Ruby, `reserveFor` in 
 - A client passes the scenarios in `conformance/scenarios.md` before a release.
 - The `anway-js` client passes on Node and on Bun.
 
+## Connection loss
+
+A connection to the server never stays broken. Anway replaces brokers such as RabbitMQ, Kafka and Sidekiq, so a client heals its connections by itself. It does not wait for an app restart, on any server, free or paid.
+
+A proxy, a NAT or a firewall on the path can close an idle TCP connection with no notice to the client. The server has no idle timeout, so a stale socket in a pool is the usual cause.
+
+Every client does these things:
+
+- **Resend on connection loss.** When a command fails with a connection error (EOF, reset, broken pipe, TLS error, timeout, failed handshake), the client closes that connection, opens a new one, sends `HELLO` again with the same identity, and sends the command again. The first resends go at once, then the client waits with exponential backoff and jitter, until its reconnect limit.
+- **No resend on a server reply.** `-ERR` and `NOTUNIQUE` are answers, not connection errors.
+- **Same jid after a resend.** A push carries a jid from the client, so a resend is safe. When the server says that the jid already exists after a resend, the first send got in, and the push counts as done. A `NOTUNIQUE` after a resend stays an error: the client can not tell its own lock from the lock of another job.
+- **Idle check.** A pooled connection unused for more than 30 seconds (configurable) is closed and opened again before use.
+- **TCP keepalive** on every socket, with a first probe after 15 seconds idle where the platform allows it.
+- **Workers never stop on a connection loss.** A worker that starts before the server waits for it, and the fetch and beat loops continue after a server restart, with a backoff up to 30 seconds. A wrong password or a bad cron entry still stops the start.
+
+| Option | Go | Ruby | JS | Default |
+|---|---|---|---|---|
+| Idle limit | `IdleTimeout` | `idle_timeout` | `idleTimeout` | 30 s |
+| Reconnect limit | `ReconnectTimeout` | `reconnect_attempts`, `reconnect_max_delay` | `reconnectTimeout` | 30 s (Ruby: 8 attempts, at most 2 s apart) |
+| Keepalive | `KeepAlive` | always on | `keepAlive` | 15 s |
+
 ## Worker shutdown
 
 - `quiet` stops fetching. The worker stays alive and continues to beat.

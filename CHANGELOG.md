@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Connection loss, in the client contract: a client resends a command on a new connection after a connection error, opens again a pooled connection idle for more than 30 s, turns on TCP keepalive, and a worker waits for the server and survives its restart. A stale socket in a pool no longer fails a push. See [clients.md](docs/dev/clients.md#connection-loss).
+
 ## [0.9.2] - 2026-12-10
 
 ## [0.9.1] - 2026-12-09
